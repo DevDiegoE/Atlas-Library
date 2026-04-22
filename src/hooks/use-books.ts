@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLibraryState } from '@/application/context/use-library-context'
+import { applyLibraryStateToBooks } from '@/application/selectors/library-book-state'
 import type { Book, CatalogSortOption } from '@/domain/models/library'
 import {
   searchOpenLibraryBooks,
@@ -8,11 +10,19 @@ import {
 interface UseBooksOptions {
   query: string
   subject?: string
+  page?: number
   sortBy?: CatalogSortOption
+  enabled?: boolean
 }
 
 interface UseBooksResult {
   books: Book[]
+  totalBooks: number
+  page: number
+  pageSize: number
+  hasPreviousPage: boolean
+  hasNextPage: boolean
+  isTotalExact: boolean
   isLoading: boolean
   error: string
 }
@@ -20,13 +30,30 @@ interface UseBooksResult {
 export function useBooks({
   query,
   subject,
+  page = 1,
   sortBy = 'relevance',
+  enabled = true,
 }: UseBooksOptions): UseBooksResult {
-  const [books, setBooks] = useState<Book[]>([])
+  const [rawBooks, setRawBooks] = useState<Book[]>([])
+  const [totalBooks, setTotalBooks] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [pageSize, setPageSize] = useState(24)
+  const [hasPreviousPage, setHasPreviousPage] = useState(false)
+  const [hasNextPage, setHasNextPage] = useState(false)
+  const [isTotalExact, setIsTotalExact] = useState(true)
+  const libraryState = useLibraryState()
+
+  const books = useMemo(
+    () => applyLibraryStateToBooks(rawBooks, libraryState),
+    [libraryState, rawBooks]
+  )
 
   useEffect(() => {
+    if (!enabled) {
+      return undefined
+    }
+
     const controller = new AbortController()
 
     async function loadBooks() {
@@ -37,9 +64,15 @@ export function useBooks({
         const results = await searchOpenLibraryBooks({
           query,
           subject,
+          page,
           signal: controller.signal,
         })
-        setBooks(sortBooks(results, sortBy))
+        setRawBooks(sortBooks(results.books, sortBy))
+        setTotalBooks(results.totalBooks)
+        setPageSize(results.pageSize)
+        setHasPreviousPage(results.hasPreviousPage)
+        setHasNextPage(results.hasNextPage)
+        setIsTotalExact(results.isTotalExact)
       } catch (requestError) {
         if (controller.signal.aborted) {
           return
@@ -51,7 +84,11 @@ export function useBooks({
             : 'Unable to fetch books.'
 
         setError(message)
-        setBooks([])
+        setRawBooks([])
+        setTotalBooks(0)
+        setHasPreviousPage(false)
+        setHasNextPage(false)
+        setIsTotalExact(true)
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false)
@@ -64,7 +101,17 @@ export function useBooks({
     return () => {
       controller.abort()
     }
-  }, [query, subject, sortBy])
+  }, [enabled, page, query, subject, sortBy])
 
-  return { books, isLoading, error }
+  return {
+    books: enabled ? books : [],
+    totalBooks: enabled ? totalBooks : 0,
+    page,
+    pageSize,
+    hasPreviousPage: enabled ? hasPreviousPage : false,
+    hasNextPage: enabled ? hasNextPage : false,
+    isTotalExact: enabled ? isTotalExact : true,
+    isLoading: enabled ? isLoading : false,
+    error: enabled ? error : '',
+  }
 }

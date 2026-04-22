@@ -37,7 +37,8 @@ export function SearchBar({
         <Search className="search-bar__icon" size={18} aria-hidden="true" />
         <input
           className="search-bar__input"
-          type="search"
+          type="text"
+          role="searchbox"
           value={value}
           onChange={(event) => onChange(sanitizeSearchDraft(event.target.value))}
           placeholder={placeholder}

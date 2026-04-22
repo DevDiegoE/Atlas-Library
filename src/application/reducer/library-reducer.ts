@@ -1,15 +1,30 @@
-import type { LibraryState, Loan, ReadingEntry } from '@/domain/models/library'
+import type {
+  LibraryState,
+  Loan,
+  ReadingEntry,
+  Reservation,
+} from '@/domain/models/library'
 
 export type LibraryAction =
   | { type: 'hydrate'; payload: LibraryState }
   | { type: 'borrow-book'; payload: Loan }
   | { type: 'return-book'; payload: { loanId: string; returnedAt: string } }
+  | { type: 'save-reservation'; payload: Reservation }
+  | {
+      type: 'cancel-reservation'
+      payload: { reservationId: string; cancelledAt: string }
+    }
+  | {
+      type: 'fulfill-reservation'
+      payload: { reservationId: string; fulfilledAt: string }
+    }
   | { type: 'save-reading-entry'; payload: ReadingEntry }
   | { type: 'remove-reading-entry'; payload: { entryId: string } }
 
 export const initialLibraryState: LibraryState = {
   loans: [],
   readingEntries: [],
+  reservations: [],
 }
 
 function normalizeLoanStatus(loan: Loan): Loan {
@@ -25,6 +40,7 @@ export function normalizeLibraryState(state: LibraryState): LibraryState {
   return {
     loans: state.loans.map(normalizeLoanStatus),
     readingEntries: state.readingEntries,
+    reservations: state.reservations,
   }
 }
 
@@ -53,6 +69,42 @@ export function libraryReducer(
             : loan
         ),
       })
+    case 'save-reservation': {
+      const otherReservations = state.reservations.filter(
+        (reservation) => reservation.id !== action.payload.id
+      )
+
+      return {
+        ...state,
+        reservations: [action.payload, ...otherReservations],
+      }
+    }
+    case 'cancel-reservation':
+      return {
+        ...state,
+        reservations: state.reservations.map((reservation) =>
+          reservation.id === action.payload.reservationId
+            ? {
+                ...reservation,
+                cancelledAt: action.payload.cancelledAt,
+                status: 'cancelled',
+              }
+            : reservation
+        ),
+      }
+    case 'fulfill-reservation':
+      return {
+        ...state,
+        reservations: state.reservations.map((reservation) =>
+          reservation.id === action.payload.reservationId
+            ? {
+                ...reservation,
+                fulfilledAt: action.payload.fulfilledAt,
+                status: 'fulfilled',
+              }
+            : reservation
+        ),
+      }
     case 'save-reading-entry': {
       const otherEntries = state.readingEntries.filter(
         (entry) => entry.id !== action.payload.id

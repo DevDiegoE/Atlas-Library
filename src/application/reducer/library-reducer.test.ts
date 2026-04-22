@@ -3,7 +3,7 @@ import {
   libraryReducer,
   normalizeLibraryState,
 } from '@/application/reducer/library-reducer'
-import type { Loan, ReadingEntry } from '@/domain/models/library'
+import type { Loan, ReadingEntry, Reservation } from '@/domain/models/library'
 
 const sampleLoan: Loan = {
   id: 'loan-1',
@@ -28,6 +28,20 @@ const sampleEntry: ReadingEntry = {
   progress: 25,
   addedAt: '2026-04-01T00:00:00.000Z',
   startedAt: '2026-04-02T00:00:00.000Z',
+}
+
+const sampleReservation: Reservation = {
+  id: 'reservation-1',
+  bookId: 'OL2W',
+  book: {
+    id: 'OL2W',
+    title: 'Reserved Book',
+    author: 'Alex Roe',
+    coverUrl: 'https://example.com/reserved-cover.jpg',
+    subjects: ['history'],
+  },
+  reservedAt: '2026-04-02T00:00:00.000Z',
+  status: 'active',
 }
 
 describe('libraryReducer', () => {
@@ -77,8 +91,29 @@ describe('libraryReducer', () => {
         },
       ],
       readingEntries: [],
+      reservations: [],
     })
 
     expect(normalized.loans[0].status).toBe('overdue')
+  })
+
+  it('stores and updates reservations', () => {
+    const withReservation = libraryReducer(initialLibraryState, {
+      type: 'save-reservation',
+      payload: sampleReservation,
+    })
+
+    expect(withReservation.reservations).toHaveLength(1)
+    expect(withReservation.reservations[0].status).toBe('active')
+
+    const fulfilledReservation = libraryReducer(withReservation, {
+      type: 'fulfill-reservation',
+      payload: {
+        reservationId: sampleReservation.id,
+        fulfilledAt: '2026-04-10T00:00:00.000Z',
+      },
+    })
+
+    expect(fulfilledReservation.reservations[0].status).toBe('fulfilled')
   })
 })

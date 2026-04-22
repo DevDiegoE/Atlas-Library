@@ -1,5 +1,6 @@
 import { BookOpen } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
+import { AuthStatus } from '@/presentation/components/auth-status'
 import { MainNavigation } from '@/presentation/components/main-navigation'
 import { SiteFooter } from '@/presentation/components/site-footer'
 
@@ -26,7 +27,10 @@ export function AppShell() {
               </div>
             </div>
 
-            <MainNavigation />
+            <div className="shell__header-actions">
+              <MainNavigation />
+              <AuthStatus />
+            </div>
           </div>
         </header>
 

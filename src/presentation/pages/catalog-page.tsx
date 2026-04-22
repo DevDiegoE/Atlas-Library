@@ -1,10 +1,10 @@
 import { Grid2x2, LayoutList, SlidersHorizontal, X } from 'lucide-react'
-import { useDeferredValue } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { CatalogSortOption, CatalogViewMode } from '@/domain/models/library'
 import { useBooks } from '@/hooks/use-books'
 import { catalogSubjects } from '@/infrastructure/catalog/catalog-config'
 import {
+  sanitizeSearchDraft,
   sanitizeSearchQuery,
   sanitizeSubjectValue,
 } from '@/infrastructure/security/input-sanitizers'
@@ -38,41 +38,106 @@ function normalizeSort(value: string | null): CatalogSortOption {
   }
 }
 
+function normalizePage(value: string | null) {
+  const parsedPage = Number.parseInt(value ?? '1', 10)
+
+  if (Number.isNaN(parsedPage) || parsedPage < 1) {
+    return 1
+  }
+
+  return parsedPage
+}
+
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const query = sanitizeSearchQuery(searchParams.get('q') ?? '')
+  const query = sanitizeSearchDraft(searchParams.get('q') ?? '')
+  const submittedQuery = sanitizeSearchQuery(query)
+  const isShortQuery = submittedQuery.length > 0 && submittedQuery.length < 3
   const selectedSubject = sanitizeSubjectValue(searchParams.get('subject') ?? 'all')
   const sortBy = normalizeSort(searchParams.get('sort'))
   const viewMode = normalizeViewMode(searchParams.get('view'))
-  const deferredQuery = useDeferredValue(query)
+  const currentPage = normalizePage(searchParams.get('page'))
 
-  const { books, isLoading, error } = useBooks({
-    query: deferredQuery,
+  const {
+    books,
+    totalBooks,
+    pageSize,
+    hasPreviousPage,
+    hasNextPage,
+    isTotalExact,
+    isLoading,
+    error,
+  } = useBooks({
+    query: submittedQuery,
+    page: currentPage,
     subject: selectedSubject,
     sortBy,
+    enabled: !isShortQuery,
   })
 
-  function updateParam(name: string, value?: string, fallbackValue?: string) {
+  function updateParam(
+    name: string,
+    value?: string,
+    fallbackValue?: string,
+    options?: { resetPage?: boolean; replace?: boolean }
+  ) {
     const nextParams = new URLSearchParams(searchParams)
     const normalizedValue =
       name === 'q'
-        ? sanitizeSearchQuery(value ?? '')
+        ? sanitizeSearchDraft(value ?? '')
         : name === 'subject'
           ? sanitizeSubjectValue(value)
           : value
+    const shouldClearQuery =
+      name === 'q' && !sanitizeSearchQuery(normalizedValue ?? '')
 
-    if (!normalizedValue || normalizedValue === fallbackValue) {
+    if (!normalizedValue || normalizedValue === fallbackValue || shouldClearQuery) {
       nextParams.delete(name)
     } else {
       nextParams.set(name, normalizedValue)
     }
 
-    setSearchParams(nextParams, { replace: true })
+    if (options?.resetPage) {
+      nextParams.delete('page')
+    }
+
+    setSearchParams(nextParams, { replace: options?.replace ?? true })
   }
 
   function clearFilters() {
     setSearchParams({})
   }
+
+  function handleSearchSubmit(value: string) {
+    const nextParams = new URLSearchParams(searchParams)
+    const normalizedValue = sanitizeSearchQuery(value)
+
+    if (normalizedValue) {
+      nextParams.set('q', normalizedValue)
+    } else {
+      nextParams.delete('q')
+    }
+
+    nextParams.delete('page')
+    setSearchParams(nextParams, { replace: true })
+  }
+
+  function handlePageChange(nextPage: number) {
+    const nextParams = new URLSearchParams(searchParams)
+
+    if (nextPage <= 1) {
+      nextParams.delete('page')
+    } else {
+      nextParams.set('page', String(nextPage))
+    }
+
+    setSearchParams(nextParams)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const totalPages = isTotalExact ? Math.max(1, Math.ceil(totalBooks / pageSize)) : null
+  const firstResultIndex = totalBooks === 0 ? 0 : (currentPage - 1) * pageSize + 1
+  const lastResultIndex = totalBooks === 0 ? 0 : firstResultIndex + books.length - 1
 
   return (
     <div className="page page--catalog">
@@ -90,7 +155,12 @@ export function CatalogPage() {
               <label className="field-label">Search</label>
               <SearchBar
                 value={query}
-                onChange={(value) => updateParam('q', value, '')}
+                onChange={(value) =>
+                  updateParam('q', value, '', {
+                    resetPage: true,
+                  })
+                }
+                onSubmit={handleSearchSubmit}
                 placeholder="Search..."
               />
             </div>
@@ -111,7 +181,11 @@ export function CatalogPage() {
                         ? 'subject-filter subject-filter--active'
                         : 'subject-filter'
                     }
-                    onClick={() => updateParam('subject', subject.value, 'all')}
+                    onClick={() =>
+                      updateParam('subject', subject.value, 'all', {
+                        resetPage: true,
+                      })
+                    }
                   >
                     {subject.label}
                   </button>
@@ -131,12 +205,20 @@ export function CatalogPage() {
             <div className="catalog-toolbar">
               <div>
                 <p className="catalog-toolbar__label">
-                  {books.length} {books.length === 1 ? 'book' : 'books'} found
+                  {isTotalExact
+                    ? `${totalBooks} ${totalBooks === 1 ? 'book' : 'books'} found`
+                    : `${books.length} matching ${books.length === 1 ? 'book' : 'books'} on this page`}
                 </p>
                 <p className="catalog-toolbar__subtle">
-                  {selectedSubject !== 'all'
-                    ? `Filtered by ${humanizeSubject(selectedSubject)}`
-                    : 'Browse the full shelf'}
+                  {isShortQuery
+                    ? 'Add at least 3 characters to search the catalog'
+                    : books.length > 0
+                      ? isTotalExact
+                        ? `Showing ${firstResultIndex}-${lastResultIndex} of ${totalBooks}`
+                        : `Showing ${firstResultIndex}-${lastResultIndex} for ${humanizeSubject(selectedSubject)}`
+                      : selectedSubject !== 'all'
+                      ? `Filtered by ${humanizeSubject(selectedSubject)}`
+                      : 'Browse the full shelf'}
                 </p>
               </div>
 
@@ -145,7 +227,11 @@ export function CatalogPage() {
                   <span className="sr-only">Sort books</span>
                   <select
                     value={sortBy}
-                    onChange={(event) => updateParam('sort', event.target.value, 'relevance')}
+                    onChange={(event) =>
+                      updateParam('sort', event.target.value, 'relevance', {
+                        resetPage: true,
+                      })
+                    }
                   >
                     {sortOptions.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -186,13 +272,19 @@ export function CatalogPage() {
               </div>
             </div>
 
+            {isShortQuery ? (
+              <p className="feedback-message feedback-message--info" role="status">
+                Search terms must contain at least 3 characters.
+              </p>
+            ) : null}
+
             {error ? (
               <p className="feedback-message feedback-message--error" role="alert">
                 {error}
               </p>
             ) : null}
 
-            {isLoading ? (
+            {!isShortQuery && isLoading ? (
               <div
                 className={viewMode === 'grid' ? 'book-grid' : 'book-list'}
                 aria-busy="true"
@@ -211,7 +303,7 @@ export function CatalogPage() {
               </div>
             ) : null}
 
-            {!isLoading && !error && books.length === 0 ? (
+            {!isShortQuery && !isLoading && !error && books.length === 0 ? (
               <EmptyState
                 title="No books found"
                 description="Try adjusting your search or filters"
@@ -220,12 +312,38 @@ export function CatalogPage() {
               />
             ) : null}
 
-            {!isLoading && books.length > 0 ? (
-              <div className={viewMode === 'grid' ? 'book-grid' : 'book-list'}>
-                {books.map((book) => (
-                  <BookCard key={book.id} book={book} variant={viewMode} />
-                ))}
-              </div>
+            {!isShortQuery && !isLoading && books.length > 0 ? (
+              <>
+                <div className={viewMode === 'grid' ? 'book-grid' : 'book-list'}>
+                  {books.map((book) => (
+                    <BookCard key={book.id} book={book} variant={viewMode} />
+                  ))}
+                </div>
+
+                <nav className="pagination" aria-label="Catalog pagination">
+                  <button
+                    className="button button--secondary button--small"
+                    type="button"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={!hasPreviousPage}
+                  >
+                    Previous
+                  </button>
+
+                  <p className="pagination__summary">
+                    {totalPages ? `Page ${currentPage} of ${totalPages}` : `Page ${currentPage}`}
+                  </p>
+
+                  <button
+                    className="button button--secondary button--small"
+                    type="button"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={!hasNextPage}
+                  >
+                    Next
+                  </button>
+                </nav>
+              </>
             ) : null}
           </div>
         </div>

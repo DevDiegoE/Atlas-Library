@@ -1,7 +1,7 @@
 const CONTROL_CHARACTERS_REGEX = new RegExp(String.raw`[\x00-\x1F\x7F]`, 'g')
 const MULTIPLE_WHITESPACE_REGEX = /\s+/g
 const SEARCH_QUERY_MAX_LENGTH = 80
-const BOOK_ID_REGEX = /^[A-Za-z0-9]+$/
+const BOOK_ID_REGEX = /^[A-Za-z0-9_-]+$/
 const SUBJECT_VALUE_REGEX = /^[a-z0-9_ -]+$/
 
 function normalizeInput(value: string) {

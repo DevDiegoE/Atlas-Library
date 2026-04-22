@@ -26,6 +26,38 @@ interface OpenLibrarySubjectWork {
   edition_count?: number
 }
 
+interface GoogleBooksVolume {
+  id: string
+  volumeInfo?: {
+    title?: string
+    subtitle?: string
+    authors?: string[]
+    description?: string
+    publishedDate?: string
+    categories?: string[]
+    language?: string
+    publisher?: string
+    pageCount?: number
+    industryIdentifiers?: Array<{
+      type?: string
+      identifier?: string
+    }>
+    imageLinks?: {
+      smallThumbnail?: string
+      thumbnail?: string
+      small?: string
+      medium?: string
+      large?: string
+      extraLarge?: string
+    }
+    averageRating?: number
+    ratingsCount?: number
+    previewLink?: string
+    infoLink?: string
+    canonicalVolumeLink?: string
+  }
+}
+
 interface Inventory {
   availableCopies: number
   totalCopies: number
@@ -69,6 +101,54 @@ function buildCoverUrl(coverId?: number) {
   return `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
 }
 
+function buildGoogleCoverUrl(
+  imageLinks?: NonNullable<GoogleBooksVolume['volumeInfo']>['imageLinks']
+) {
+  const candidate =
+    imageLinks?.extraLarge ??
+    imageLinks?.large ??
+    imageLinks?.medium ??
+    imageLinks?.thumbnail ??
+    imageLinks?.smallThumbnail ??
+    imageLinks?.small
+
+  if (!candidate) {
+    return 'https://placehold.co/640x960/F4EDE3/20423A?text=Atlas+Library'
+  }
+
+  return candidate.replace('http://', 'https://')
+}
+
+function normalizeGoogleSubjects(categories?: string[]) {
+  return Array.from(
+    new Set(
+      (categories ?? [])
+        .flatMap((category) => category.split('/'))
+        .map((segment) => segment.trim())
+        .filter(Boolean)
+    )
+  ).slice(0, 6)
+}
+
+function buildGoogleBookId(volumeId: string) {
+  return `gb_${volumeId}`
+}
+
+function pickGoogleIsbn(
+  identifiers?: Array<{
+    type?: string
+    identifier?: string
+  }>
+) {
+  const isbn13 = identifiers?.find((identifier) => identifier.type === 'ISBN_13')
+
+  if (isbn13?.identifier) {
+    return isbn13.identifier
+  }
+
+  return identifiers?.[0]?.identifier
+}
+
 export function mapOpenLibraryDocToBook(doc: OpenLibrarySearchDoc): Book {
   const inventory = buildInventorySeed(doc.key)
   const ratings = doc.ratings_average
@@ -93,6 +173,7 @@ export function mapOpenLibraryDocToBook(doc: OpenLibrarySearchDoc): Book {
     publishers: doc.publisher?.slice(0, 2) ?? [],
     isbn: doc.isbn?.[0],
     editionCount: doc.edition_count,
+    sourceUrl: `https://openlibrary.org${doc.key}`,
     ...ratings,
     ...inventory,
   }
@@ -117,6 +198,45 @@ export function mapSubjectWorkToBook(work: OpenLibrarySubjectWork): Book {
     languages: [],
     publishers: [],
     editionCount: work.edition_count,
+    sourceUrl: `https://openlibrary.org${work.key}`,
+    ...ratings,
+    ...inventory,
+  }
+}
+
+export function mapGoogleVolumeToBook(volume: GoogleBooksVolume): Book {
+  const volumeInfo = volume.volumeInfo ?? {}
+  const routeId = buildGoogleBookId(volume.id)
+  const inventory = buildInventorySeed(routeId)
+  const ratings = volumeInfo.averageRating
+    ? {
+        ratingsAverage: Number(volumeInfo.averageRating.toFixed(1)),
+        ratingsCount: volumeInfo.ratingsCount ?? buildSyntheticRating(routeId).ratingsCount,
+      }
+    : buildSyntheticRating(routeId)
+
+  return {
+    id: routeId,
+    workKey: `/google-books/${volume.id}`,
+    title: volumeInfo.title ?? 'Untitled',
+    subtitle: volumeInfo.subtitle,
+    author: volumeInfo.authors?.[0] ?? 'Unknown author',
+    authors: volumeInfo.authors ?? ['Unknown author'],
+    coverUrl: buildGoogleCoverUrl(volumeInfo.imageLinks),
+    description: volumeInfo.description ?? 'Detailed description will be loaded in the book view.',
+    publishedYear: volumeInfo.publishedDate
+      ? Number.parseInt(volumeInfo.publishedDate, 10) || undefined
+      : undefined,
+    firstPublishDate: volumeInfo.publishedDate,
+    pageCount: volumeInfo.pageCount,
+    subjects: normalizeGoogleSubjects(volumeInfo.categories),
+    languages: volumeInfo.language ? [volumeInfo.language.toUpperCase()] : [],
+    publishers: volumeInfo.publisher ? [volumeInfo.publisher] : [],
+    isbn: pickGoogleIsbn(volumeInfo.industryIdentifiers),
+    previewUrl: volumeInfo.previewLink?.replace('http://', 'https://'),
+    sourceUrl: (
+      volumeInfo.infoLink ?? volumeInfo.canonicalVolumeLink
+    )?.replace('http://', 'https://'),
     ...ratings,
     ...inventory,
   }

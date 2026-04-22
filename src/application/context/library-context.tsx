@@ -14,18 +14,19 @@ import {
 
 interface LibraryProviderProps {
   children: ReactNode
+  userId?: string | null
 }
 
-export function LibraryProvider({ children }: LibraryProviderProps) {
+export function LibraryProvider({ children, userId = null }: LibraryProviderProps) {
   const [state, dispatch] = useReducer(
     libraryReducer,
     initialLibraryState,
-    (fallbackState) => loadLibraryState() ?? fallbackState
+    (fallbackState) => loadLibraryState(userId) ?? fallbackState
   )
 
   useEffect(() => {
-    saveLibraryState(state)
-  }, [state])
+    saveLibraryState(state, userId)
+  }, [state, userId])
 
   return (
     <LibraryStateContext.Provider value={state}>

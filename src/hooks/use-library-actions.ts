@@ -6,6 +6,7 @@ import type {
   Loan,
   ReadingEntry,
   ReadingStatus,
+  Reservation,
 } from '@/domain/models/library'
 
 function createId(prefix: string) {
@@ -33,9 +34,17 @@ export function useLibraryActions() {
           loan.bookId === book.id &&
           (loan.status === 'active' || loan.status === 'overdue')
       )
+      const activeReservation = state.reservations.find(
+        (reservation) =>
+          reservation.bookId === book.id && reservation.status === 'active'
+      )
 
       if (existingActiveLoan) {
         return { ok: false as const, reason: 'already-borrowed' as const }
+      }
+
+      if (book.availableCopies === 0) {
+        return { ok: false as const, reason: 'unavailable' as const }
       }
 
       const loan: Loan = {
@@ -48,6 +57,17 @@ export function useLibraryActions() {
       }
 
       dispatch({ type: 'borrow-book', payload: loan })
+
+      if (activeReservation) {
+        dispatch({
+          type: 'fulfill-reservation',
+          payload: {
+            reservationId: activeReservation.id,
+            fulfilledAt: new Date().toISOString(),
+          },
+        })
+      }
+
       return { ok: true as const, loan }
     }
 
@@ -57,6 +77,51 @@ export function useLibraryActions() {
         payload: {
           loanId,
           returnedAt: new Date().toISOString(),
+        },
+      })
+    }
+
+    function reserveBook(book: Book) {
+      const existingActiveLoan = state.loans.find(
+        (loan) =>
+          loan.bookId === book.id &&
+          (loan.status === 'active' || loan.status === 'overdue')
+      )
+      const existingReservation = state.reservations.find(
+        (reservation) =>
+          reservation.bookId === book.id && reservation.status === 'active'
+      )
+
+      if (existingActiveLoan) {
+        return { ok: false as const, reason: 'already-borrowed' as const }
+      }
+
+      if (existingReservation) {
+        return { ok: false as const, reason: 'already-reserved' as const }
+      }
+
+      if (book.availableCopies > 0) {
+        return { ok: false as const, reason: 'available-now' as const }
+      }
+
+      const reservation: Reservation = {
+        id: createId('reservation'),
+        bookId: book.id,
+        book: toBookSnapshot(book),
+        reservedAt: new Date().toISOString(),
+        status: 'active',
+      }
+
+      dispatch({ type: 'save-reservation', payload: reservation })
+      return { ok: true as const, reservation }
+    }
+
+    function cancelReservation(reservationId: string) {
+      dispatch({
+        type: 'cancel-reservation',
+        payload: {
+          reservationId,
+          cancelledAt: new Date().toISOString(),
         },
       })
     }
@@ -123,10 +188,12 @@ export function useLibraryActions() {
 
     return {
       borrowBook,
+      reserveBook,
+      cancelReservation,
       returnBook,
       saveReadingEntry,
       updateReadingProgress,
       removeReadingEntry,
     }
-  }, [dispatch, state.loans, state.readingEntries])
+  }, [dispatch, state.loans, state.readingEntries, state.reservations])
 }

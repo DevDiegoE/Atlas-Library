@@ -1,72 +1,106 @@
 # Atlas Library Capstone
 
-Atlas Library is a React + TypeScript + Vite single page application for exploring a university-style book catalog. The app uses the Open Library public API, local persistence for user activity, and a layered architecture inspired by clean architecture principles.
+Atlas Library is a React + TypeScript + Vite single page application for browsing a university-style book catalog. It uses the Open Library public API for book data, Supabase Auth for email/password authentication, and per-user local persistence for loans, reservations, and reading progress.
 
 ## Public URL
 
-Deployment is prepared for Netlify and Vercel. A public URL can be added here after publishing.
+- Live app: [https://atlas-library.netlify.app/](https://atlas-library.netlify.app/)
 
 ## Core Features
 
 - Search books by title, author, or keywords.
-- Filter the catalog by subject.
-- Sort results by relevance, title, author, year, popularity, and rating support.
-- Browse detailed book pages with description, metadata, related titles, and availability.
-- Borrow books with simulated due dates and persistent loan history.
-- Manage reading states with `Reading`, `Completed`, and `Wishlist`.
-- Persist user data with `localStorage`.
-- Navigate the app as a SPA with lazy-loaded routes.
+- Filter by subject and sort by relevance, title, author, year, popularity, and rating.
+- Browse a dedicated detail page for each title with metadata, description, availability, and related books.
+- Sign up, sign in, and sign out with Supabase email/password authentication.
+- Protect user-only routes for `My Library` and `Reading Tracker`.
+- Borrow available books with simulated 14-day due dates.
+- Reserve unavailable books and manage active reservations.
+- Track reading states with `Reading`, `Completed`, and `Wishlist`.
+- Persist loans, reservations, and reading entries locally per authenticated user.
 
 ## Architecture
 
-The project is organized in four main layers inside [src](src):
+The app follows a layered structure:
 
 - `presentation`
-  UI pages, reusable components, and styles.
+  Pages, route wrappers, reusable UI components, and global styles.
 - `application`
-  Global state, reducer logic, and context providers.
+  Context providers, reducer logic, and shared app state.
 - `domain`
-  Core models and shared types.
+  Core entities and shared models.
 - `infrastructure`
-  API access, mappers, persistence, catalog config, and input sanitization.
+  API clients, auth integration, local storage, mappers, and input sanitization.
 
 ## Main Routes
 
 - `/`
-  Home page with hero search, featured books, and genre shortcuts.
+  Home page with hero search, featured content, and shortcuts.
 - `/catalog`
-  Search, filter, sort, and switch between grid/list layouts.
+  Search, filter, sort, and browse the catalog.
 - `/book/:bookId`
-  Detailed view for a selected book.
+  Detailed book page with borrow, reserve, and reading actions.
+- `/auth/login`
+  Sign-in form with client-side validation.
+- `/auth/register`
+  Registration form with client-side validation.
 - `/my-library`
-  Active loans, overdue books, and loan history.
+  Protected page for loans, due dates, history, and reservations.
 - `/reading-tracker`
-  Reading progress, completed books, and wishlist.
+  Protected page for reading progress, completed titles, and wishlist.
+
+## Authentication Setup
+
+This project expects a Supabase project with email/password authentication enabled.
+
+1. Create a Supabase project.
+2. Copy your project URL and publishable key.
+3. Copy `.env.example` to `.env`.
+4. Fill these environment values in your local `.env` file:
+
+```bash
+VITE_APP_ENV=development
+VITE_SUPABASE_URL=your-project-url
+VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+Notes:
+
+- `.env` is local-only and must not be committed to the repository.
+- Change `VITE_APP_ENV` to `development` for local work and `production` for deployed environments.
+- `.env.example` is the only environment file intended to stay in the repo.
+
+Recommended Supabase dashboard configuration:
+
+- Enable Email provider in Auth.
+- Add `http://localhost:5173/auth/login?confirmed=true` or your local site URL to the allowed redirect URLs.
+- Add your deployed URL to the allowed redirect URLs before production testing.
 
 ## Accessibility, Performance, and Security
 
-- Skip link and visible keyboard focus states.
-- Semantic tablists, accessible status regions, and labeled controls.
-- `AbortController` to cancel stale requests.
-- `useDeferredValue` for smoother catalog search updates.
-- Lazy loading per route for code splitting.
-- Input sanitization for search text, subjects, and route book IDs.
-- HTTPS API communication with Open Library.
+- Skip link and visible focus states for keyboard users.
+- Semantic tablists, labeled controls, and live regions for feedback messages.
+- Lazy-loaded routes for code splitting.
+- Lazy-loaded book cover images.
+- `AbortController` and deferred catalog search updates.
+- Input sanitization for search terms, subjects, route IDs, display names, and emails.
+- HTTPS-only communication with the external books API.
+- Client-side form validation for login and registration.
 
 ## Testing
 
 The project uses `Vitest` and `Testing Library`.
 
-Current coverage includes:
+Current automated coverage includes:
 
 - custom hook behavior for `useBooks`
-- reducer transitions in `libraryReducer`
-- search input normalization and submit behavior
+- reducer transitions for loans, reading entries, and reservations
+- search bar normalization and submit behavior
 - input sanitization utilities
+- auth form validation rules
 
 ## Scripts
 
-Run these commands from the project root:
+Run from the project root:
 
 ```bash
 npm install
@@ -76,29 +110,27 @@ npm run dev
 Available scripts:
 
 - `npm run dev`
-  Start the Vite development server.
+  Starts the Vite development server.
 - `npm run build`
-  Create a production build in `dist`.
+  Creates the production build in `dist`.
 - `npm run preview`
-  Preview the production build locally.
+  Previews the production build locally.
 - `npm run lint`
-  Run ESLint.
+  Runs ESLint.
 - `npm run test`
-  Run the test suite once.
+  Runs the test suite once.
 - `npm run test:watch`
-  Run tests in watch mode.
+  Runs tests in watch mode.
 
 ## Deployment
 
-The app is configured as a static SPA.
+The project is configured as a static SPA and includes:
 
-Prepared files:
+- `netlify.toml`
+- `vercel.json`
+- `public/_redirects`
 
-- [netlify.toml](netlify.toml)
-- [vercel.json](vercel.json)
-- [public/_redirects](public/_redirects)
-
-Suggested deployment options:
+Suggested deployment settings:
 
 1. Netlify
    Build command: `npm run build`
@@ -107,8 +139,10 @@ Suggested deployment options:
    Framework preset: `Vite`
    Output directory: `dist`
 
+Before deploying, set the same `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_APP_ENV=production` values in your hosting provider environment settings.
+
 ## Notes
 
-- The app runs fully client-side, as planned in the capstone scope.
-- Borrowing and reading flows are simulated locally and are not backed by a server.
-- Open Library data can vary by title, so some books may have partial metadata.
+- The catalog data comes from Open Library, so some titles may have partial metadata.
+- Borrowing, reservations, and reading status are client-side domain features backed by per-user local storage.
+- If Supabase environment variables are missing, the auth pages stay visible with a setup notice instead of crashing the app.

@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLibraryState } from '@/application/context/use-library-context'
+import {
+  applyLibraryStateToBook,
+  applyLibraryStateToBooks,
+} from '@/application/selectors/library-book-state'
 import type { Book } from '@/domain/models/library'
 import {
   getOpenLibraryBookDetails,
@@ -15,10 +20,19 @@ interface UseBookDetailsResult {
 
 export function useBookDetails(bookId?: string): UseBookDetailsResult {
   const sanitizedBookId = sanitizeBookId(bookId)
-  const [book, setBook] = useState<Book | null>(null)
-  const [relatedBooks, setRelatedBooks] = useState<Book[]>([])
+  const [rawBook, setRawBook] = useState<Book | null>(null)
+  const [rawRelatedBooks, setRawRelatedBooks] = useState<Book[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const libraryState = useLibraryState()
+  const book = useMemo(
+    () => (rawBook ? applyLibraryStateToBook(rawBook, libraryState) : null),
+    [libraryState, rawBook]
+  )
+  const relatedBooks = useMemo(
+    () => applyLibraryStateToBooks(rawRelatedBooks, libraryState),
+    [libraryState, rawRelatedBooks]
+  )
 
   useEffect(() => {
     if (!bookId || !sanitizedBookId) {
@@ -40,19 +54,19 @@ export function useBookDetails(bookId?: string): UseBookDetailsResult {
 
         if (!nextBook) {
           setError('We could not find that title.')
-          setBook(null)
-          setRelatedBooks([])
+          setRawBook(null)
+          setRawRelatedBooks([])
           return
         }
 
-        setBook(nextBook)
+        setRawBook(nextBook)
 
         const nextRelatedBooks = await getRelatedBooks(
           nextBook.subjects,
           nextBook.id,
           controller.signal
         )
-        setRelatedBooks(nextRelatedBooks)
+        setRawRelatedBooks(nextRelatedBooks)
       } catch (requestError) {
         if (controller.signal.aborted) {
           return
@@ -64,8 +78,8 @@ export function useBookDetails(bookId?: string): UseBookDetailsResult {
             : 'Unable to load book details.'
 
         setError(message)
-        setBook(null)
-        setRelatedBooks([])
+        setRawBook(null)
+        setRawRelatedBooks([])
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false)

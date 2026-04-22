@@ -189,6 +189,12 @@ select:focus-visible {
   min-height: 4.5rem;
 }
 
+.shell__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
 .shell__content {
   padding-bottom: 3rem;
 }
@@ -258,6 +264,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  position: relative;
 }
 
 .main-nav__desktop {
@@ -488,6 +495,15 @@ select:focus-visible {
   border-color: color-mix(in oklab, var(--primary) 16%, transparent);
 }
 
+.button--small {
+  min-height: 2.45rem;
+  padding: 0.65rem 0.95rem;
+}
+
+.button--block {
+  width: 100%;
+}
+
 .button--ghost {
   color: var(--ink);
   background: color-mix(in oklab, var(--card) 72%, transparent);
@@ -562,6 +578,115 @@ select:focus-visible {
   color: var(--muted);
 }
 
+.auth-status {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.auth-status--guest {
+  gap: 0.9rem;
+}
+
+.auth-status__link {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-status__link:hover {
+  color: var(--forest);
+}
+
+.auth-status--loading {
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 86%, transparent);
+}
+
+.auth-status--active {
+  align-items: stretch;
+}
+
+.auth-status--loading {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.auth-status__user {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+
+.auth-status__user strong,
+.auth-status__user span {
+  display: block;
+}
+
+.auth-status__user strong {
+  font-size: 0.9rem;
+}
+
+.auth-status__user span:last-child {
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auth-status__avatar {
+  width: 2rem;
+  height: 2rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--forest-soft);
+  color: var(--forest);
+}
+
+.auth-status__avatar svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  width: 0.95rem;
+  height: 0.95rem;
+  transform: none;
+}
+
+.auth-status__meta {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.08rem;
+}
+
+.auth-status__meta strong,
+.auth-status__meta span {
+  white-space: nowrap;
+}
+
+.auth-status .button {
+  flex-shrink: 0;
+}
+
+.main-nav__mobile-link {
+  width: 100%;
+}
+
 .search-bar__button {
   margin-top: 0.75rem;
 }
@@ -618,6 +743,301 @@ select:focus-visible {
 .summary-card__icon--soft {
   background: var(--brass-soft);
   color: var(--brass);
+}
+
+.page--auth {
+  padding-top: 2rem;
+}
+
+.auth-center {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-stack {
+  width: min(100%, 430px);
+}
+
+.auth-top {
+  margin-bottom: 1.5rem;
+}
+
+.auth-top__badge {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 auto 1.1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--primary) 16%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  color: var(--forest);
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.auth-intro {
+  margin-bottom: 1.35rem;
+  text-align: center;
+}
+
+.auth-intro h1 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2.05rem, 5vw, 2.8rem);
+  line-height: 0.96;
+}
+
+.auth-intro p {
+  margin: 0.75rem auto 0;
+  max-width: 34ch;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.auth-toggle {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--secondary) 88%, transparent);
+}
+
+.auth-toggle-button {
+  flex: 1;
+  min-height: 2.8rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  transition: 160ms ease;
+}
+
+.auth-toggle-button.active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.auth-panel {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+
+.auth-panel__header {
+  margin-bottom: 1.2rem;
+}
+
+.auth-panel__eyebrow {
+  color: var(--forest);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.auth-panel__header h2 {
+  margin: 0.45rem 0 0.55rem;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.7rem;
+  line-height: 1.02;
+}
+
+.auth-panel__header p,
+.auth-panel__switch {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.auth-field span {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.auth-field__control {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 0.95rem;
+  background: color-mix(in oklab, var(--card) 90%, transparent);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.auth-field__control:focus-within {
+  border-color: color-mix(in oklab, var(--primary) 36%, var(--line));
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+.auth-field__control svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.auth-field__control input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+
+.auth-field__control--password {
+  position: relative;
+  padding-right: 0.5rem;
+}
+
+.auth-icon-button {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.auth-icon-button:hover {
+  background: color-mix(in oklab, var(--secondary) 80%, transparent);
+  color: var(--ink);
+}
+
+.auth-field__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.auth-field__error {
+  color: var(--danger);
+  font-size: 0.88rem;
+}
+
+.form-message,
+.auth-setup,
+.detail-feedback {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--line);
+}
+
+.form-message--success,
+.detail-feedback {
+  background: var(--forest-soft);
+  color: var(--forest);
+}
+
+.form-message--error,
+.auth-setup {
+  background: color-mix(in oklab, var(--destructive) 8%, var(--card));
+  color: color-mix(in oklab, var(--destructive) 78%, black);
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0.95rem;
+  background: var(--forest);
+  color: var(--primary-foreground);
+  transition: 150ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  filter: brightness(0.98);
+  transform: translateY(-1px);
+}
+
+.auth-submit:disabled {
+  opacity: 0.58;
+}
+
+.auth-submit__content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+}
+
+.auth-panel__switch {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+.auth-panel__switch a {
+  color: var(--forest);
+  font-weight: 700;
+}
+
+.auth-benefits {
+  margin-top: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.auth-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+
+.auth-benefit__icon {
+  width: 1.45rem;
+  height: 1.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--forest);
+  flex: 0 0 auto;
+}
+
+.loan-callout--reservation {
+  margin-top: 1rem;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .quick-stat strong,
@@ -893,6 +1313,11 @@ select:focus-visible {
 .feedback-message--error {
   background: var(--rose-soft);
   color: var(--danger);
+}
+
+.feedback-message--info {
+  background: color-mix(in oklab, var(--forest-soft) 78%, white);
+  color: var(--forest);
 }
 
 .shelf-block {
@@ -1176,35 +1601,6 @@ select:focus-visible {
   align-content: start;
 }
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-}
-
-.tabs__button {
-  min-height: 3.1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.8rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  background: color-mix(in oklab, var(--card) 74%, transparent);
-}
-
-.tabs__button strong {
-  font-family: inherit;
-  font-size: 1rem;
-}
-
-.tabs__button--active {
-  color: var(--primary-foreground);
-  background: var(--forest);
-  border-color: var(--forest);
-}
-
 .tracker-card {
   display: grid;
   gap: 0.55rem;
@@ -1243,6 +1639,13 @@ select:focus-visible {
   color: var(--forest);
 }
 
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
 .route-fallback {
   display: grid;
   place-items: center;
@@ -1269,6 +1672,36 @@ select:focus-visible {
 .route-fallback__card p {
   margin: 0;
   color: var(--muted);
+}
+
+.route-error-page {
+  display: grid;
+  place-items: center;
+  min-height: 54vh;
+  padding: 2rem 0 3rem;
+}
+
+.route-error-page__inner {
+  width: min(100%, 620px);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.4rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--card) 86%, transparent);
+}
+
+.pagination__summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  text-align: center;
 }
 
 .book-card--loading,
@@ -1897,13 +2330,17 @@ select:focus-visible {
 
 .detail-layout {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-  gap: 3rem;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 2.25rem;
+  align-items: start;
 }
 
 .detail-cover {
   position: sticky;
   top: 6rem;
+  display: grid;
+  justify-items: center;
+  align-content: start;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1911,11 +2348,14 @@ select:focus-visible {
 }
 
 .detail-cover > img {
+  width: min(100%, 280px);
+  max-height: 420px;
   border-radius: 1rem;
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--card);
   box-shadow: var(--shadow-soft);
+  object-fit: cover;
 }
 
 .detail-cover__stats {
@@ -1923,6 +2363,7 @@ select:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1.5rem;
+  width: min(100%, 280px);
 }
 
 .detail-stat-card {
@@ -1997,6 +2438,28 @@ select:focus-visible {
 
 .detail-panel h3 {
   margin: 0 0 1rem;
+}
+
+.detail-status-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.detail-status-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.85rem;
+  background: color-mix(in oklab, var(--surface-soft) 72%, white);
+}
+
+.detail-status-item span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.detail-status-item strong {
+  font-size: 0.98rem;
 }
 
 .subject-row {
@@ -2500,7 +2963,6 @@ select:focus-visible {
 }
 
 @media (max-width: 780px) {
-  .shell__header-inner,
   .section-header,
   .catalog-toolbar,
   .detail-header,
@@ -2514,6 +2976,16 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .shell__header-actions,
+  .auth-status,
+  .auth-status--active {
+    width: 100%;
+  }
+
+  .auth-stack {
+    width: min(100%, 470px);
+  }
+
   .record-row__cover,
   .book-row__cover {
     width: 96px;
@@ -2521,6 +2993,51 @@ select:focus-visible {
 
   .record-row__actions {
     align-items: stretch;
+  }
+
+  .shell__header-inner {
+    flex-direction: row;
+    align-items: center;
+    min-height: 4rem;
+    padding: 0.45rem 0;
+    gap: 0.7rem;
+  }
+
+  .shell__brand {
+    width: auto;
+    min-width: 0;
+  }
+
+  .shell__header-actions {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+  }
+
+  .main-nav {
+    flex: 0 0 auto;
+    width: auto;
+    justify-content: flex-end;
+  }
+
+  .main-nav__mobile {
+    right: 0;
+    left: auto;
+  }
+
+  .auth-status,
+  .auth-status--active,
+  .auth-status--guest {
+    width: auto;
+  }
+
+  .auth-status__user {
+    width: auto;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.8rem 0.35rem 0.5rem;
   }
 }
 
@@ -2559,5 +3076,82 @@ select:focus-visible {
   .cta-button,
   .button {
     width: 100%;
+  }
+
+  .shell__header-inner {
+    width: min(100% - 1rem, 1120px);
+    padding: 0.4rem 0;
+    min-height: 3.6rem;
+    gap: 0.55rem;
+  }
+
+  .shell__header-actions {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .main-nav {
+    width: auto;
+    justify-content: flex-end;
+  }
+
+  .main-nav__mobile {
+    left: auto;
+    right: 0;
+    width: min(18rem, calc(100vw - 1rem));
+  }
+
+  .auth-status--guest,
+  .auth-status--active {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .auth-status__user {
+    width: auto;
+    max-width: 10.5rem;
+    min-height: 2.5rem;
+    padding: 0.28rem 0.6rem 0.28rem 0.42rem;
+  }
+
+  .auth-panel,
+  .auth-top {
+    padding-left: 0.15rem;
+    padding-right: 0.15rem;
+  }
+
+  .pagination,
+  .empty-state__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .auth-status .button,
+  .auth-status__link {
+    width: auto;
+  }
+
+  .auth-status__link {
+    min-height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    background: color-mix(in oklab, var(--card) 90%, transparent);
+  }
+
+  .auth-status__meta strong {
+    font-size: 0.88rem;
+    line-height: 1.1;
+  }
+
+  .auth-status__meta span {
+    display: none;
   }
 }

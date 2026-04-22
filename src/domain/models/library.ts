@@ -17,6 +17,8 @@ export interface Book {
   isbn?: string
   ratingsAverage?: number
   ratingsCount?: number
+  previewUrl?: string
+  sourceUrl?: string
   availability: 'available' | 'unavailable'
   availableCopies: number
   totalCopies: number
@@ -31,6 +33,16 @@ export interface BookSnapshot {
   subjects: string[]
 }
 
+export interface BookSearchResult {
+  books: Book[]
+  totalBooks: number
+  page: number
+  pageSize: number
+  hasPreviousPage: boolean
+  hasNextPage: boolean
+  isTotalExact: boolean
+}
+
 export interface Loan {
   id: string
   bookId: string
@@ -39,6 +51,16 @@ export interface Loan {
   dueDate: string
   returnedAt?: string
   status: 'active' | 'returned' | 'overdue'
+}
+
+export interface Reservation {
+  id: string
+  bookId: string
+  book: BookSnapshot
+  reservedAt: string
+  fulfilledAt?: string
+  cancelledAt?: string
+  status: 'active' | 'fulfilled' | 'cancelled'
 }
 
 export type ReadingStatus = 'reading' | 'completed' | 'wishlist'
@@ -57,6 +79,7 @@ export interface ReadingEntry {
 export interface LibraryState {
   loans: Loan[]
   readingEntries: ReadingEntry[]
+  reservations: Reservation[]
 }
 
 export type CatalogSortOption =

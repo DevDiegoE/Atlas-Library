@@ -7,6 +7,7 @@ import type {
   LibraryState,
   Loan,
   ReadingEntry,
+  Reservation,
 } from '@/domain/models/library'
 
 const STORAGE_KEY = 'atlas-library-state'
@@ -50,12 +51,31 @@ function isReadingEntry(value: unknown): value is ReadingEntry {
   )
 }
 
-export function loadLibraryState(): LibraryState | null {
+function isReservation(value: unknown): value is Reservation {
+  return (
+    isObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.bookId === 'string' &&
+    typeof value.reservedAt === 'string' &&
+    typeof value.status === 'string' &&
+    isBookSnapshot(value.book)
+  )
+}
+
+function getStorageKey(userId: string) {
+  return `${STORAGE_KEY}:${userId}`
+}
+
+export function loadLibraryState(userId: string | null | undefined): LibraryState | null {
   if (typeof window === 'undefined') {
     return null
   }
 
-  const rawValue = window.localStorage.getItem(STORAGE_KEY)
+  if (!userId) {
+    return initialLibraryState
+  }
+
+  const rawValue = window.localStorage.getItem(getStorageKey(userId))
 
   if (!rawValue) {
     return null
@@ -69,6 +89,9 @@ export function loadLibraryState(): LibraryState | null {
       readingEntries: Array.isArray(parsed.readingEntries)
         ? parsed.readingEntries.filter(isReadingEntry)
         : [],
+      reservations: Array.isArray(parsed.reservations)
+        ? parsed.reservations.filter(isReservation)
+        : [],
     }
 
     return normalizeLibraryState(state)
@@ -77,13 +100,20 @@ export function loadLibraryState(): LibraryState | null {
   }
 }
 
-export function saveLibraryState(state: LibraryState) {
+export function saveLibraryState(
+  state: LibraryState,
+  userId: string | null | undefined
+) {
   if (typeof window === 'undefined') {
     return
   }
 
+  if (!userId) {
+    return
+  }
+
   window.localStorage.setItem(
-    STORAGE_KEY,
+    getStorageKey(userId),
     JSON.stringify(normalizeLibraryState(state))
   )
 }
