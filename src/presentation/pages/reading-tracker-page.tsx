@@ -212,9 +212,7 @@ export function ReadingTrackerPage() {
                                 ? 'button button--chip button--chip-active'
                                 : 'button button--chip'
                             }
-                            onClick={() =>
-                              saveReadingEntry(trackerBook, 'reading', entry.progress || 15)
-                            }
+                            onClick={() => saveReadingEntry(trackerBook, 'reading')}
                             aria-pressed={entry.status === 'reading'}
                           >
                             Reading

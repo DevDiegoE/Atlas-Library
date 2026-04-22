@@ -314,7 +314,7 @@ export function BookDetailsPage() {
                     : 'button button--chip'
                 }
                 type="button"
-                onClick={() => handleSaveReadingStatus('reading', readingEntry?.progress ?? 12)}
+                onClick={() => handleSaveReadingStatus('reading')}
               >
                 <BookOpen size={16} aria-hidden="true" />
                 <span>Reading</span>
